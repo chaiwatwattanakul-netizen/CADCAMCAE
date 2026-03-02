@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบ CAD / CAE / CAM เบื้องต้นถึงระดับกลาง</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .correct-answer { background-color: #d1fae5 !important; border-color: #10b981 !important; color: #065f46 !important; }
+        .wrong-answer { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        .option-label { transition: all 0.2s ease-in-out; }
+        /* ซ่อนวงกลม radio เดิม เพื่อใช้สีพื้นหลังเน้นแทน */
+        input[type="radio"]:checked + span { font-weight: 700; color: #1e40af; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased py-8 min-h-screen flex flex-col items-center">
+
+<div class="w-full max-w-3xl px-4 flex-grow">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-md p-6 mb-6 text-center border-t-4 border-blue-600">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">แบบทดสอบ CAD / CAE / CAM</h1>
+        <p class="text-gray-600 text-sm md:text-base">Solidworks | Inventor Stress Analysis | InventorCAM</p>
+    </div>
+
+    <!-- Quiz Section -->
+    <div id="quiz-section" class="bg-white rounded-xl shadow-md overflow-hidden">
+        
+        <!-- Progress Bar & Category -->
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+            <div class="flex justify-between items-end mb-2">
+                <span id="category-text" class="text-sm font-bold text-blue-700 bg-blue-100 px-3 py-1 rounded-full">หมวดหมู่</span>
+                <span id="progress-text" class="text-sm font-bold text-gray-500">ข้อ 1 / 60</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 2%"></div>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div class="p-6 md:p-8">
+            <h3 id="question-text" class="text-lg md:text-xl font-semibold text-gray-800 mb-6 leading-relaxed">
+                <!-- คำถามจะถูกแทรกที่นี่ -->
+            </h3>
+
+            <div id="options-container" class="space-y-3">
+                <!-- ตัวเลือกจะถูกแทรกที่นี่ -->
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex flex-wrap justify-between items-center gap-4">
+            <button id="btn-prev" onclick="goToPrev()" class="hidden px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg transition">
+                &laquo; ข้อก่อนหน้า
+            </button>
+            
+            <div class="flex-grow"></div> <!-- Spacer -->
+
+            <button id="btn-check" onclick="checkCurrentAnswer()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow transition transform hover:scale-105">
+                ตรวจคำตอบ
+            </button>
+            
+            <button id="btn-next" onclick="goToNext()" class="hidden px-6 py-2.5 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg shadow transition flex items-center gap-2">
+                ข้อถัดไป &raquo;
+            </button>
+
+            <button id="btn-finish" onclick="finishQuiz()" class="hidden px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg shadow transition animate-pulse">
+                ดูสรุปผล
+            </button>
+        </div>
+    </div>
+
+    <!-- Result Section -->
+    <div id="result-section" class="hidden bg-white rounded-xl shadow-md p-6 md:p-10 text-center border-t-4 border-purple-600 mt-6">
+        <h2 class="text-3xl font-bold text-gray-800 mb-4">สรุปผลการทดสอบ</h2>
+        <div class="inline-block bg-purple-50 px-10 py-6 rounded-2xl mb-8 border border-purple-100">
+            <p class="text-gray-600 font-semibold mb-2">คะแนนรวมของคุณ</p>
+            <p id="score-display" class="text-6xl font-black text-purple-600">0 / 60</p>
+        </div>
+        
+        <div id="category-breakdown" class="text-left bg-gray-50 p-6 rounded-xl mb-8 space-y-4 max-w-md mx-auto border border-gray-200 shadow-inner">
+            <!-- สรุปคะแนนแยกหมวดหมู่จะถูกใส่ตรงนี้ -->
+        </div>
+
+        <p id="score-message" class="text-xl text-gray-700 font-medium mb-8"></p>
+        <button onclick="location.reload()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition transform hover:scale-105 w-full md:w-auto">
+            ทำแบบทดสอบใหม่อีกครั้ง
+        </button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        // ======= Solidworks (CAD) [1-15] =======
+        { category: "Solidworks (CAD)", question: "1. ในโปรแกรม Solidworks สีของเส้น Sketch ที่แสดงสถานะ 'Fully Defined' (กำหนดขนาดและตำแหน่งครบถ้วน) คือสีอะไร?", options: ["สีน้ำเงิน", "สีแดง", "สีดำ", "สีเหลือง"], answer: 2 },
+        { category: "Solidworks (CAD)", question: "2. คำสั่งใดใช้สำหรับสร้างชิ้นงาน 3 มิติในแนวตรงจากหน้าตัด 2 มิติ (Sketch)?", options: ["Revolved Boss/Base", "Extruded Boss/Base", "Swept Boss/Base", "Lofted Boss/Base"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "3. คำสั่งใดใช้สร้างชิ้นงาน 3 มิติ โดยให้หน้าตัดวิ่งตามเส้นทาง (Path) ที่กำหนดไว้?", options: ["Sweep", "Loft", "Extrude", "Boundary"], answer: 0 },
+        { category: "Solidworks (CAD)", question: "4. หน้าต่างทางซ้ายมือใน Solidworks ที่ใช้เก็บประวัติขั้นตอนการสร้างชิ้นงานเรียกว่าอะไร?", options: ["Property Manager", "Command Manager", "Task Pane", "FeatureManager Design Tree"], answer: 3 },
+        { category: "Solidworks (CAD)", question: "5. ในโหมด Assembly หากต้องการประกอบเพลากลมเข้ากับรูทรงกระบอกให้ร่วมศูนย์กัน ควรใช้ Mate ประเภทใด?", options: ["Coincident", "Parallel", "Concentric", "Tangent"], answer: 2 },
+        { category: "Solidworks (CAD)", question: "6. คำสั่งใดใช้สำหรับลบมุมชิ้นงานแบบปาดเรียบ (ตัดตรงเป็นมุมองศา)?", options: ["Fillet", "Chamfer", "Draft", "Shell"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "7. คำสั่ง Shell มีหน้าที่หลักทำอะไร?", options: ["สร้างเปลือกหุ้มชิ้นงานประกอบ", "คว้านเนื้อชิ้นงานให้กลวงและมีความหนาของผนังเท่ากัน", "พับแผ่นโลหะให้เป็นรูปกล่อง", "ตัดชิ้นงานออกเป็นสองส่วน"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "8. การสร้างชิ้นงาน 3 มิติที่ต้องใช้ Sketch หลายๆ หน้าตัดที่อยู่ต่างระนาบกันเชื่อมเข้าหากัน คือคำสั่งใด?", options: ["Extrude", "Revolve", "Sweep", "Loft"], answer: 3 },
+        { category: "Solidworks (CAD)", question: "9. ระนาบมาตรฐาน (Default Planes) เริ่มต้นที่มีให้ใน Solidworks มีอะไรบ้าง?", options: ["Front, Top, Right", "X, Y, Z", "Horizontal, Vertical, Normal", "Primary, Secondary, Tertiary"], answer: 0 },
+        { category: "Solidworks (CAD)", question: "10. หากต้องการคัดลอกเส้นขอบ (Edge) ของชิ้นงาน 3 มิติมาเป็นเส้น Sketch ในระนาบปัจจุบัน ต้องใช้คำสั่งใด?", options: ["Offset Entities", "Convert Entities", "Mirror Entities", "Trim Entities"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "11. นามสกุลไฟล์มาตรฐานสำหรับชิ้นงานเดี่ยว (Part) ของ Solidworks คือข้อใด?", options: [".slddrw", ".sldasm", ".sldprt", ".step"], answer: 2 },
+        { category: "Solidworks (CAD)", question: "12. เครื่องมือใดใช้สำหรับหาค่าปริมาตร น้ำหนัก และจุดศูนย์ถ่วง (CG) ของชิ้นงาน?", options: ["Measure", "Mass Properties", "Interference Detection", "Section Properties"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "13. ในการเจาะรูสำหรับใส่น็อตสกรูให้ได้มาตรฐาน (มีรูหลบหัวน็อตเกลียว) ควรใช้คำสั่งใดดีที่สุด?", options: ["Extruded Cut", "Revolved Cut", "Hole Wizard", "Simple Hole"], answer: 2 },
+        { category: "Solidworks (CAD)", question: "14. เครื่องมือใดในโหมด Assembly ที่ใช้ตรวจสอบว่ามีชิ้นส่วนใดกินเนื้อกันอยู่หรือไม่?", options: ["Collision Detection", "Interference Detection", "Clearance Verification", "Hole Alignment"], answer: 1 },
+        { category: "Solidworks (CAD)", question: "15. หากต้องการทำสำเนารูเจาะให้เรียงกันเป็นรูปวงกลมบนหน้าแปลน ควรใช้คำสั่งใด?", options: ["Linear Pattern", "Mirror", "Circular Pattern", "Curve Driven Pattern"], answer: 2 },
+
+        // ======= Inventor (CAD) [16-25] =======
+        { category: "Inventor (CAD)", question: "16. นามสกุลไฟล์มาตรฐานสำหรับชิ้นงานเดี่ยว (Part) ของ Autodesk Inventor คือข้อใด?", options: [".ipt", ".iam", ".idw", ".ipn"], answer: 0 },
+        { category: "Inventor (CAD)", question: "17. หน้าต่างแสดงประวัติการสร้างชิ้นงาน (Feature History) ที่อยู่ด้านซ้ายมือของโปรแกรม Inventor มีชื่อเรียกว่าอะไร?", options: ["Property Manager", "Model Browser", "FeatureManager", "Command Panel"], answer: 1 },
+        { category: "Inventor (CAD)", question: "18. คีย์ลัด (Shortcut Key) พื้นฐานสำหรับการเรียกใช้คำสั่งบอกขนาด (Dimension) ในโหมด Sketch คือปุ่มใด?", options: ["L", "C", "D", "E"], answer: 2 },
+        { category: "Inventor (CAD)", question: "19. คำสั่ง 'Project Geometry' ในโหมด Sketch ของ Inventor มีหน้าที่หลักคืออะไร?", options: ["เปลี่ยนสีของเส้น Sketch", "ดึงเส้นขอบหรือจุดจากโมเดล 3 มิติมาเป็นเส้นอ้างอิงในระนาบ Sketch ปัจจุบัน", "ฉายภาพ 3 มิติลงบนกระดาษวาดแบบ (Drawing)", "คำนวณพื้นที่ผิวของเรขาคณิต"], answer: 1 },
+        { category: "Inventor (CAD)", question: "20. คำสั่งใดในโหมด 3D Model ที่ใช้สร้างชิ้นงานโดยการให้หน้าตัด (Profile) วิ่งไปตามเส้นทาง (Path) ที่กำหนด?", options: ["Extrude", "Revolve", "Loft", "Sweep"], answer: 3 },
+        { category: "Inventor (CAD)", question: "21. หากต้องการเจาะรูฝังหัวน็อต หรือรูที่มีเกลียวมาตรฐานใน Inventor ควรเลือกใช้คำสั่งใดจึงจะเหมาะสมและครอบคลุมที่สุด?", options: ["Extrude (Cut)", "Hole", "Thread", "Coil"], answer: 1 },
+        { category: "Inventor (CAD)", question: "22. ในการประกอบชิ้นงาน (Assembly) คำสั่ง Constrain ประเภทใดที่ทำหน้าที่นำพื้นผิวของ 2 ชิ้นงานมาประกบหันหน้าเข้าหากัน?", options: ["Mate", "Flush", "Angle", "Tangent"], answer: 0 },
+        { category: "Inventor (CAD)", question: "23. ในโหมด Assembly คำสั่ง Constrain ประเภท 'Flush' มีลักษณะการทำงานอย่างไร?", options: ["ทำให้ผิว 2 ผิวหันหน้าเข้าหากัน", "ทำให้ผิว 2 ผิวอยู่ในระนาบเดียวกันและหันหน้าไปทิศทางเดียวกัน", "กำหนดระยะห่างและมุมของชิ้นส่วน", "ทำให้สลักเกลียวร่วมศูนย์กับรูเจาะ"], answer: 1 },
+        { category: "Inventor (CAD)", question: "24. หากต้องการทำสำเนาฟีเจอร์ (เช่น รูเจาะ) ให้จัดเรียงในรูปแบบตารางแนวแกน X และ Y ควรใช้คำสั่งใด?", options: ["Circular Pattern", "Rectangular Pattern", "Mirror", "Copy Object"], answer: 1 },
+        { category: "Inventor (CAD)", question: "25. ไฟล์ประเภทใดของ Inventor ที่ออกแบบมาเพื่อใช้สำหรับทำภาพระเบิดชิ้นส่วน (Exploded View) และภาพเคลื่อนไหวการประกอบ?", options: [".ipt (Part)", ".iam (Assembly)", ".idw (Drawing)", ".ipn (Presentation)"], answer: 3 },
+
+        // ======= Inventor (Stress Analysis / CAE) [26-45] =======
+        { category: "Inventor (CAE - Stress Analysis)", question: "26. วิธีการคำนวณที่อยู่เบื้องหลังการวิเคราะห์ความเค้น (Stress Analysis) ใน Inventor เรียกว่าวิธีใด?", options: ["Computational Fluid Dynamics (CFD)", "Finite Element Analysis (FEA)", "Kinematic Analysis", "Thermodynamic Analysis"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "27. ในการประเมินว่าชิ้นงานที่เป็นวัสดุเหนียว (Ductile) จะเกิดการเสียรูปถาวรหรือไม่ นิยมดูจากค่าความเค้นใด?", options: ["1st Principal Stress", "3rd Principal Stress", "Von Mises Stress", "Shear Stress"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "28. ในการตั้งค่า Boundary Condition หากต้องการยึดพื้นผิวไม่ให้ขยับในทุกแกน (X, Y, Z) ต้องใช้คำสั่งใด?", options: ["Pin Constraint", "Frictionless Constraint", "Fixed Constraint", "Roller Constraint"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "29. คุณสมบัติของวัสดุ (Material Property) ค่าใดที่มีผลโดยตรงต่อการหาค่าระยะแอ่นตัว (Displacement) ในช่วงยืดหยุ่น?", options: ["Yield Strength", "Young's Modulus (Modulus of Elasticity)", "Thermal Conductivity", "Density"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "30. หากต้องการจำลองแรงที่เพลากระทำต่อผิวด้านในของรูทะลุ ควรเลือกใช้ Load ประเภทใดจึงจะเหมาะสมที่สุด?", options: ["Force", "Pressure", "Bearing Load", "Moment"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "31. ความแตกต่างระหว่าง Force และ Pressure ในการกำหนด Load คือข้อใด?", options: ["Force กำหนดเป็นเวกเตอร์ทิศทางใดก็ได้ แต่ Pressure จะตั้งฉากกับผิวเสมอ", "Force ตั้งฉากกับผิวเสมอ แต่ Pressure กำหนดทิศทางได้อิสระ", "Force ใช้กับจุดเท่านั้น Pressure ใช้กับพื้นผิวเท่านั้น", "ไม่มีความแตกต่างกัน ใช้แทนกันได้"], answer: 0 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "32. ค่า Factor of Safety (FoS) สำหรับวัสดุเหนียว คำนวณจากสมการใด?", options: ["Ultimate Strength / Von Mises Stress", "Yield Strength / Von Mises Stress", "Young's Modulus / Yield Strength", "Von Mises Stress / Yield Strength"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "33. หากวิเคราะห์ชิ้นงานแล้วพบว่ามีค่า Factor of Safety ต่ำสุดเท่ากับ 0.8 หมายความว่าอย่างไร?", options: ["ชิ้นงานมีความปลอดภัยสูงมาก", "ชิ้นงานรับแรงได้พอดี", "ชิ้นงานมีความเสี่ยงที่จะคราก (Yield) หรือพังทลาย", "การสร้าง Mesh มีข้อผิดพลาด"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "34. ผลกระทบของการปรับขนาด Mesh ให้เล็กลง (Fine Mesh) คืออะไร?", options: ["ใช้เวลาคำนวณน้อยลง ผลลัพธ์หยาบขึ้น", "ใช้เวลาคำนวณนานขึ้น แต่ผลลัพธ์มักจะแม่นยำขึ้น", "ไม่มีผลต่อเวลาคำนวณ แต่ได้ภาพสวยขึ้น", "ทำให้โปรแกรมไม่สามารถหาคำตอบได้เสมอ"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "35. การทำ Mesh Convergence Study มีจุดประสงค์เพื่ออะไร?", options: ["เพื่อให้ชิ้นงานสวยงามขึ้น", "เพื่อลดเวลาการคำนวณให้สั้นที่สุด", "เพื่อตรวจสอบว่าผลลัพธ์ที่ได้คงที่และไม่ขึ้นอยู่กับขนาดของ Mesh อีกต่อไป", "เพื่อเปลี่ยนประเภทวัสดุอัตโนมัติ"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "36. จุดที่เกิดความเค้นสูงผิดปกติทางคณิตศาสตร์ (Singularity) มักพบบริเวณใดของชิ้นงาน 3 มิติ?", options: ["พื้นผิวเรียบขนาดใหญ่", "มุมแหลม 90 องศาที่ไม่มีการลบมุม (Sharp interior corners)", "จุดกึ่งกลางของมวล", "ขอบทรงกลม"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "37. สำหรับชิ้นงานประเภทแผ่นโลหะบางๆ (Sheet Metal) การสร้าง Mesh แบบใดจะช่วยประหยัดเวลาและให้ผลที่เหมาะสม?", options: ["Solid Element", "Line Element", "Shell Element (Thin Bodies)", "Point Element"], answer: 2 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "38. ในกรณีวิเคราะห์ Assembly แบบมีชิ้นส่วนสัมผัสกัน Contact ประเภทใดที่เชื่อมให้สองผิวติดแน่นเสมือนเป็นชิ้นเดียวกัน?", options: ["Separation", "Bonded", "Sliding/No Separation", "Shrink Fit"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "39. Contact ประเภท Separation มีลักษณะอย่างไร?", options: ["ผิวเชื่อมติดกันดึงไม่ออก", "ผิวยอมให้แยกออกจากกันได้ และยอมให้ไถลตัวได้", "ผิวเลื่อนได้แต่ห้ามแยกออกจากกัน", "ผิวห่างกันเสมอ"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "40. หากต้องการให้โปรแกรมนำน้ำหนักของชิ้นงานมาคิดเป็นภาระ (Load) ด้วย ต้องเพิ่มสิ่งใด?", options: ["Remote Force", "Gravity", "Body Temperature", "Centrifugal Load"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "41. คำสั่ง 'Probe' ในหน้าต่างแสดงผลลัพธ์มีไว้ทำอะไร?", options: ["สร้างแอนิเมชัน", "ดูค่าความเค้นหรือการแอ่นตัว ณ จุดที่คลิกเลือก", "เปลี่ยนสีแถบสเกล", "สร้างรายงานแบบ PDF"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "42. ข้อใดคือขีดจำกัดของการวิเคราะห์แบบ Linear Static Analysis?", options: ["ไม่สามารถวิเคราะห์แรงที่เกินจุด Yield ได้แม่นยำ (วัสดุเปลี่ยนรูปถาวร)", "วิเคราะห์ได้เฉพาะวัสดุที่เป็นเหล็กเท่านั้น", "วิเคราะห์ได้แค่ชิ้นงานเดียวเท่านั้น ห้ามมี Assembly", "ไม่สามารถดูค่าการแอ่นตัว (Displacement) ได้"], answer: 0 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "43. Pin Constraint ยอมให้เกิดการเคลื่อนที่ในลักษณะใดได้?", options: ["การเลื่อนตัวตามแนวแกน (Axial Translation)", "การหมุนรอบแกน (Rotation)", "การขยายตัวทางความร้อนแนวรัศมี", "ไม่ยอมให้เคลื่อนที่เลย"], answer: 1 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "44. โหมด 'Exaggerated' หรือการขยายสเกลการเสียรูปในหน้าแสดงผล มีประโยชน์เพื่ออะไร?", options: ["ทำให้เห็นทิศทางและลักษณะการเสียรูปได้ชัดเจนด้วยตาเปล่า", "เพื่อดูค่าความเค้นที่ซ่อนอยู่", "เพื่อให้โมเดลดูสมจริงตามสเกล 1:1", "เพื่อเพิ่มความแข็งแรงให้ชิ้นงาน"], answer: 0 },
+        { category: "Inventor (CAE - Stress Analysis)", question: "45. หากต้องการทราบว่าชิ้นงานจะโก่งตัวมากที่สุดกี่มิลลิเมตร ต้องดูที่ผลลัพธ์หัวข้อใด?", options: ["Von Mises Stress", "1st Principal Stress", "Displacement", "Safety Factor"], answer: 2 },
+
+        // ======= InventorCAM [46-60] =======
+        { category: "InventorCAM", question: "46. สิ่งแรกที่ต้องทำเมื่อเริ่มกระบวนการ CAM (ในหัวข้อ Setup) คืออะไร?", options: ["เลือก Tool", "กำหนดตำแหน่ง WCS (จุดอ้างอิงศูนย์) และกำหนด Stock (ก้อนวัตถุดิบ)", "สร้าง G-Code", "คำนวณความเร็วรอบ"], answer: 1 },
+        { category: "InventorCAM", question: "47. ในการกัด 2.5D หรือ 2D แกนใดของเครื่องจักร CNC ที่ปกติแล้วจะถูกกำหนดให้ตั้งฉากกับโต๊ะงาน (แกนของ Spindle)?", options: ["แกน X", "แกน Y", "แกน Z", "แกน A"], answer: 2 },
+        { category: "InventorCAM", question: "48. คำสั่งใดใช้สำหรับปาดหน้าชิ้นงานด้านบนสุดให้เรียบ?", options: ["2D Contour", "Face", "2D Adaptive Clearing", "Trace"], answer: 1 },
+        { category: "InventorCAM", question: "49. คำสั่งใดในกลุ่ม 2D Milling ที่มีจุดเด่นเรื่องการรักษามุมกินของทูล (Tool Engagement) ให้คงที่ตลอด ช่วยให้กัดงานได้เร็วและลดการสึกหรอ?", options: ["2D Pocket", "2D Contour", "2D Adaptive Clearing", "Slot"], answer: 2 },
+        { category: "InventorCAM", question: "50. คำสั่ง 2D Contour เหมาะสำหรับทำอะไร?", options: ["ขุดหลุมกว้างๆ", "ปาดหน้าผิวเรียบ", "เดินตัดขอบรอบนอกของชิ้นงาน", "เจาะรู"], answer: 2 },
+        { category: "InventorCAM", question: "51. Tool (มีดกัด) ชนิดใดที่เหมาะกับการกัดงาน 3 มิติ ที่มีลักษณะผิวโค้งมนอิสระ (Freeform)?", options: ["Flat End Mill (เอ็นมิลหัวตัด)", "Ball End Mill (เอ็นมิลหัวบอล)", "Face Mill (หัวปาดหน้า)", "Chamfer Mill"], answer: 1 },
+        { category: "InventorCAM", question: "52. คำว่า 'Stepdown' (หรือ Maximum Roughing Stepdown) ในการตั้งค่า CAM หมายถึงอะไร?", options: ["ระยะกินลึกในแนวแกน Z ต่อการกัด 1 ชั้น", "ระยะกินด้านข้างในแนวแกน X, Y", "ความเร็วที่หัวตัดเคลื่อนที่ลงเนื้อชิ้นงาน", "ระยะยกหัวหนีเมื่อกัดเสร็จ"], answer: 0 },
+        { category: "InventorCAM", question: "53. คำว่า 'Stepover' (หรือ Optimal Load) หมายถึงอะไร?", options: ["ระยะยกตัวของทูลข้ามชิ้นงาน", "ระยะขยับกินเนื้องานด้านข้าง (Radial Depth of Cut)", "ความลึกของการกัดทั้งหมด", "ระยะที่ให้มีดแทงลงตรงๆ"], answer: 1 },
+        { category: "InventorCAM", question: "54. Lead-In และ Lead-Out ใน Toolpath มีประโยชน์อย่างไร?", options: ["ช่วยลดเวลาในการกัดงาน", "ช่วยให้ Tool เข้าเนื้อและออกเนื้อชิ้นงานแบบโค้ง เพื่อลดรอยตำหนิและการกระแทก", "ช่วยระบายเศษโลหะ", "สร้างเกลียวให้รูเจาะ"], answer: 1 },
+        { category: "InventorCAM", question: "55. การทำ Rest Machining มีหน้าที่อะไร?", options: ["ให้เครื่องจักรหยุดพักเพื่อระบายความร้อน", "คำนวณและเดินทูลเฉพาะส่วนเนื้อวัสดุที่ Tool ตัวใหญ่กว่าก่อนหน้านี้เข้าไม่ถึงและเหลือทิ้งไว้", "กัดชิ้นงานให้ขาดออกจากกัน", "ลบมุมขอบชิ้นงานทั้งหมดอัตโนมัติ"], answer: 1 },
+        { category: "InventorCAM", question: "56. คำสั่ง Simulate ในโปรแกรม CAM มีความสำคัญที่สุดในเรื่องใด?", options: ["ทำให้ไฟล์บันทึกอัตโนมัติ", "ส่งข้อมูลให้เครื่องปริ้น 3 มิติ", "ตรวจสอบการทำงานของ Toolpath ดูว่ามีการชนกัน (Collision) หรือกินเนื้องานผิดพลาดหรือไม่", "เปลี่ยนสีชิ้นงานให้ดูสมจริง"], answer: 2 },
+        { category: "InventorCAM", question: "57. ขั้นตอน 'Post Process' ทำหน้าที่อะไร?", options: ["แปลง Toolpath ที่สร้างไว้ให้กลายเป็นภาษา G-Code ที่ Controller ของเครื่อง CNC เฉพาะยี่ห้อนั้นๆ เข้าใจ", "ออกแบบชิ้นงาน 3 มิติแบบรวดเร็ว", "ส่งอีเมลแจ้งเตือนพนักงานคุมเครื่อง", "คำนวณความแข็งแรงของชิ้นงานหลังการกัด"], answer: 0 },
+        { category: "InventorCAM", question: "58. ในโครงสร้างของ G-Code พื้นฐาน คำสั่ง G00 และ G01 แตกต่างกันอย่างไร?", options: ["G00 คือการเปลี่ยนทูล, G01 คือการหมุนสปินเดิล", "G00 เดินเร็วสุด (ไม่กินงาน), G01 เดินตัดเนื้องานตามค่า Feed Rate ที่ตั้งไว้", "G00 คือเดินตามเข็มนาฬิกา, G01 ทวนเข็มนาฬิกา", "G00 คือเจาะรู, G01 คือคว้านรู"], answer: 1 },
+        { category: "InventorCAM", question: "59. ปัจจัยหลักที่ต้องนำมาพิจารณาในการตั้งค่า Spindle Speed (ความเร็วรอบ) และ Cutting Feedrate (ความเร็วตัด) คืออะไร?", options: ["สีของชิ้นงานและราคาของมีดกัด", "ชนิดของวัสดุชิ้นงาน วัสดุของมีดกัด และจำนวนฟันของมีดกัด", "ขนาดของหน่วยความจำเครื่อง CNC", "ระยะทางจากจุด Origin ถึงชิ้นงาน"], answer: 1 },
+        { category: "InventorCAM", question: "60. พารามิเตอร์ 'Stock to Leave' ในการกัดหยาบ (Roughing) มีไว้เพื่ออะไร?", options: ["เหลือเนื้อวัสดุไว้เล็กน้อยสำหรับให้ Tool อีกตัวมาเดินเก็บละเอียด (Finishing) ในภายหลัง", "เหลือเนื้อไว้เป็นฐานยึดจับชิ้นงานไม่ให้หลุด", "เผื่อความผิดพลาดของเครื่องจักร CNC", "ป้องกันการเกิดสนิมบนชิ้นงาน"], answer: 0 }
+    ];
+
+    let currentIndex = 0;
+    let userAnswers = new Array(quizData.length).fill(null);
+    let isChecked = new Array(quizData.length).fill(false); // สถานะว่าข้อนี้กดตรวจคำตอบหรือยัง
+
+    // Initialize Quiz
+    window.onload = () => {
+        updateUI();
+    };
+
+    function updateUI() {
+        const q = quizData[currentIndex];
+        
+        // Update Header & Progress
+        document.getElementById('progress-text').innerText = `ข้อ ${currentIndex + 1} / ${quizData.length}`;
+        document.getElementById('category-text').innerText = q.category;
+        document.getElementById('progress-bar').style.width = `${((currentIndex + 1) / quizData.length) * 100}%`;
+        
+        // Render Question Text
+        document.getElementById('question-text').innerText = q.question;
+
+        // Render Options
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        q.options.forEach((opt, optIndex) => {
+            const isSelected = userAnswers[currentIndex] === optIndex;
+            const isQuestionChecked = isChecked[currentIndex];
+            const isCorrectOption = q.answer === optIndex;
+
+            let extraClasses = "bg-white border-gray-300 hover:bg-gray-50 cursor-pointer";
+            let iconHtml = "";
+
+            // Style logics based on checked status
+            if (isQuestionChecked) {
+                extraClasses = "bg-gray-50 border-gray-200 cursor-not-allowed opacity-90"; 
+                if (isSelected && isCorrectOption) {
+                    extraClasses = "correct-answer";
+                    iconHtml = '<span class="ml-auto font-bold text-green-700 bg-green-100 px-2 py-1 rounded">✓ ถูกต้อง</span>';
+                } else if (isSelected && !isCorrectOption) {
+                    extraClasses = "wrong-answer";
+                    iconHtml = '<span class="ml-auto font-bold text-red-700 bg-red-100 px-2 py-1 rounded">✗ ผิด</span>';
+                } else if (!isSelected && isCorrectOption) {
+                    extraClasses = "correct-answer";
+                    iconHtml = '<span class="ml-auto font-bold text-green-700 bg-green-100 px-2 py-1 rounded">✓ เฉลย</span>';
+                }
+            } else if (isSelected) {
+                extraClasses = "bg-blue-50 border-blue-400 ring-1 ring-blue-400"; // เมื่อถูกเลือกแต่ยังไม่ตรวจ
+            }
+
+            optionsContainer.innerHTML += `
+                <label class="option-label flex items-center p-4 border rounded-xl ${extraClasses}" ${!isQuestionChecked ? `onclick="selectOption(${optIndex})"` : ''}>
+                    <input type="radio" name="current-opt" class="w-5 h-5 text-blue-600 focus:ring-blue-500 border-gray-300 mr-4" ${isSelected ? 'checked' : ''} ${isQuestionChecked ? 'disabled' : ''}>
+                    <span class="text-gray-700 text-base md:text-lg">${opt}</span>
+                    ${iconHtml}
+                </label>
+            `;
+        });
+
+        // Toggle Buttons
+        document.getElementById('btn-prev').classList.toggle('hidden', currentIndex === 0);
+        
+        if (isChecked[currentIndex]) {
+            // ถ้าตรวจคำตอบแล้ว
+            document.getElementById('btn-check').classList.add('hidden');
+            if (currentIndex === quizData.length - 1) {
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-finish').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-finish').classList.add('hidden');
+            }
+        } else {
+            // ถ้ายังไม่ตรวจคำตอบ
+            document.getElementById('btn-check').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('btn-finish').classList.add('hidden');
+        }
+    }
+
+    function selectOption(optIndex) {
+        if (isChecked[currentIndex]) return; // ล็อคไว้ถ้าตรวจแล้ว
+        userAnswers[currentIndex] = optIndex;
+        updateUI(); // Render หน้าจอใหม่เพื่อไฮไลต์ตัวที่เลือก
+    }
+
+    function checkCurrentAnswer() {
+        if (userAnswers[currentIndex] === null) {
+            alert("กรุณาเลือกคำตอบก่อนกด 'ตรวจคำตอบ' ครับ");
+            return;
+        }
+        isChecked[currentIndex] = true;
+        updateUI(); // Render เพื่อแสดงเฉลย
+    }
+
+    function goToNext() {
+        if (currentIndex < quizData.length - 1) {
+            currentIndex++;
+            updateUI();
+        }
+    }
+
+    function goToPrev() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateUI();
+        }
+    }
+
+    function finishQuiz() {
+        let score = 0;
+        let categoryScores = {};
+
+        // คำนวณคะแนน
+        quizData.forEach((q, index) => {
+            if (!categoryScores[q.category]) {
+                categoryScores[q.category] = { correct: 0, total: 0 };
+            }
+            categoryScores[q.category].total++;
+
+            if (userAnswers[index] === q.answer) {
+                score++;
+                categoryScores[q.category].correct++;
+            }
+        });
+
+        // ซ่อนหน้าจอทำแบบทดสอบ
+        document.getElementById('quiz-section').classList.add('hidden');
+        
+        // แสดงหน้าสรุปผล
+        const resultSection = document.getElementById('result-section');
+        resultSection.classList.remove('hidden');
+        
+        document.getElementById('score-display').innerText = `${score} / ${quizData.length}`;
+
+        // สร้างตารางแยกหมวดหมู่
+        const breakdownContainer = document.getElementById('category-breakdown');
+        breakdownContainer.innerHTML = '<h4 class="font-bold text-gray-800 border-b-2 border-gray-200 pb-2 mb-3">คะแนนแยกตามหมวดหมู่:</h4>';
+        
+        for (const [cat, data] of Object.entries(categoryScores)) {
+            const percent = Math.round((data.correct / data.total) * 100);
+            let colorClass = percent >= 80 ? 'text-green-600' : (percent >= 50 ? 'text-yellow-600' : 'text-red-600');
+            breakdownContainer.innerHTML += `
+                <div class="flex justify-between items-center py-2 border-b border-gray-100 last:border-0">
+                    <span class="text-gray-700 text-sm md:text-base">${cat}</span>
+                    <span class="font-bold text-lg ${colorClass}">${data.correct} / ${data.total}</span>
+                </div>
+            `;
+        }
+
+        // ประเมินผล
+        const scoreMessage = document.getElementById('score-message');
+        if(score >= 48) scoreMessage.innerText = "🎉 ยอดเยี่ยม! คุณมีความรู้ CAD/CAE/CAM ในระดับที่ดีมาก";
+        else if(score >= 30) scoreMessage.innerText = "👍 ผ่านเกณฑ์! คุณมีความรู้พื้นฐานที่ดี แต่อาจจะต้องทบทวนบางหัวข้อเพิ่มเติม";
+        else scoreMessage.innerText = "💪 พยายามต่อไป! ลองทบทวนพื้นฐานทางวิศวกรรมและการใช้โปรแกรมเพิ่มเติมดูนะครับ";
+    }
+</script>
+</body>
+</html>
